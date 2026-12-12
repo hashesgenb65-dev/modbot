@@ -8,6 +8,7 @@ A Discord moderation and security bot built with discord.py. Slash commands, a c
 
 ### Moderation
 - `/kick`, `/ban`, `/unban`, `/timeout`, `/untimeout`, `/purge`
+- `/warn`, `/warnings`, `/delwarn`, `/clearwarnings`: warnings stored in SQLite, with an automatic timeout after a set number of warnings
 - **Role hierarchy protection**: nobody can act on themselves, the bot, the server owner, or anyone whose top role is equal to or above theirs
 - Permission checks on every command, enforced in code and hidden from members who lack the permission
 - Members get a DM with the reason before a kick or ban
@@ -39,6 +40,8 @@ A Discord moderation and security bot built with discord.py. Slash commands, a c
    - `mod_log_channel_id`: where moderation actions are logged
    - `mod_alert_channel_id`: where security alerts are sent
    - `delete_leaked_secrets` (optional, `true` or `false`): delete messages that contain a leaked secret
+   - `warn_timeout_threshold` (optional, default `3`): warnings before an automatic timeout, `0` to disable
+   - `warn_timeout_minutes` (optional, default `60`): length of that timeout
 5. Invite the bot with the `bot` and `applications.commands` scopes and these permissions: View Channels, Send Messages, Embed Links, Manage Messages, Kick Members, Ban Members, Moderate Members, Manage Webhooks.
 6. Drag the bot's role above the roles it should moderate, then run:
    ```

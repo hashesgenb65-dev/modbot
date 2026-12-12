@@ -18,7 +18,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("modbot")
 
-COGS = ["cogs.utility", "cogs.security", "cogs.moderation", "cogs.admin"]
+COGS = ["cogs.utility", "cogs.security", "cogs.moderation", "cogs.admin", "cogs.warns"]
 
 intents = discord.Intents.default()
 intents.members = True
