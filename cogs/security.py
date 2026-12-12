@@ -26,7 +26,8 @@ class Security(commands.Cog):
         self.bot = bot
 
     async def alert(self, guild, embed):
-        ch = guild.get_channel(self.bot.config["mod_alert_channel_id"])
+        cid = self.bot.config.get("mod_alert_channel_id")
+        ch = guild.get_channel(cid) if cid else None
         if ch:
             await ch.send(embed=embed)
 
@@ -36,9 +37,11 @@ class Security(commands.Cog):
             return
 
         findings = []
+        secret_found = False
         for name, pat in SECRETS.items():
             if pat.search(message.content):
                 findings.append(f"Possible **{name}** posted")
+                secret_found = True
         for a in message.attachments:
             if a.filename.lower().endswith(RISKY_FILES):
                 findings.append(f"Risky attachment: `{a.filename}`")
@@ -51,9 +54,15 @@ class Security(commands.Cog):
             e.add_field(name="Findings", value="\n".join(f"• {f}" for f in findings), inline=False)
             e.add_field(name="Jump", value=f"[Go to message]({message.jump_url})", inline=False)
             await self.alert(message.guild, e)  # message content is NOT echoed, to avoid re-leaking secrets
+            if secret_found and self.bot.config.get("delete_leaked_secrets"):
+                try:
+                    await message.delete()
+                except (discord.Forbidden, discord.NotFound):
+                    pass
 
     @app_commands.command(name="audit", description="Audit server security settings (admins only)")
     @app_commands.guild_only()
+    @app_commands.default_permissions(administrator=True)
     @app_commands.checks.has_permissions(administrator=True)
     async def audit(self, interaction: discord.Interaction):
         g = interaction.guild
@@ -63,7 +72,7 @@ class Security(commands.Cog):
             issues.append(f"Verification level is **{g.verification_level.name}** (consider medium or higher)")
         if g.explicit_content_filter == discord.ContentFilter.disabled:
             issues.append("Explicit content filter is **disabled**")
-        if not g.mfa_level:
+        if g.mfa_level is discord.MFALevel.disabled:
             issues.append("2FA is **not required** for moderator actions")
 
         everyone = g.default_role.permissions

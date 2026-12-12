@@ -1,3 +1,4 @@
+import logging
 import re
 import datetime
 import discord
@@ -32,6 +33,11 @@ def hierarchy_problem(interaction: discord.Interaction, target: discord.Member):
     return None
 
 
+def audit_reason(user, reason):
+    """Discord caps audit log reasons at 512 characters."""
+    return f"{user}: {reason or 'no reason given'}"[:500]
+
+
 class Moderation(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -64,7 +70,7 @@ class Moderation(commands.Cog):
         if problem:
             return await interaction.response.send_message(problem, ephemeral=True)
         await self.dm(member, f"You were kicked from **{interaction.guild.name}**. Reason: {reason or 'none given'}")
-        await member.kick(reason=f"{interaction.user}: {reason}")
+        await member.kick(reason=audit_reason(interaction.user, reason))
         await interaction.response.send_message(f"Kicked {member}.", ephemeral=True)
         await self.log(interaction.guild, "Member kicked", interaction.user, member, reason, discord.Color.orange())
 
@@ -78,7 +84,7 @@ class Moderation(commands.Cog):
         if problem:
             return await interaction.response.send_message(problem, ephemeral=True)
         await self.dm(member, f"You were banned from **{interaction.guild.name}**. Reason: {reason or 'none given'}")
-        await member.ban(reason=f"{interaction.user}: {reason}", delete_message_days=delete_days)
+        await member.ban(reason=audit_reason(interaction.user, reason), delete_message_seconds=delete_days * 86400)
         await interaction.response.send_message(f"Banned {member}.", ephemeral=True)
         await self.log(interaction.guild, "Member banned", interaction.user, member, reason,
                        extra=f"Deleted {delete_days} day(s) of messages")
@@ -92,7 +98,7 @@ class Moderation(commands.Cog):
             return await interaction.response.send_message("Give a numeric user ID.", ephemeral=True)
         try:
             user = await self.bot.fetch_user(int(user_id))
-            await interaction.guild.unban(user, reason=f"{interaction.user}: {reason}")
+            await interaction.guild.unban(user, reason=audit_reason(interaction.user, reason))
         except discord.NotFound:
             return await interaction.response.send_message("That user isn't banned (or doesn't exist).", ephemeral=True)
         await interaction.response.send_message(f"Unbanned {user}.", ephemeral=True)
@@ -109,7 +115,7 @@ class Moderation(commands.Cog):
         td = parse_duration(duration)
         if not td:
             return await interaction.response.send_message("Use a duration like `30s`, `10m`, `2h`, `1d` (max 28d).", ephemeral=True)
-        await member.timeout(td, reason=f"{interaction.user}: {reason}")
+        await member.timeout(td, reason=audit_reason(interaction.user, reason))
         await interaction.response.send_message(f"Timed out {member} for {duration}.", ephemeral=True)
         await self.log(interaction.guild, "Member timed out", interaction.user, member, reason,
                        discord.Color.orange(), extra=f"Duration: {duration}")
@@ -119,7 +125,10 @@ class Moderation(commands.Cog):
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
     async def untimeout(self, interaction: discord.Interaction, member: discord.Member, reason: str = None):
-        await member.timeout(None, reason=f"{interaction.user}: {reason}")
+        problem = hierarchy_problem(interaction, member)
+        if problem:
+            return await interaction.response.send_message(problem, ephemeral=True)
+        await member.timeout(None, reason=audit_reason(interaction.user, reason))
         await interaction.response.send_message(f"Removed timeout from {member}.", ephemeral=True)
         await self.log(interaction.guild, "Timeout removed", interaction.user, member, reason, discord.Color.green())
 
@@ -145,7 +154,7 @@ class Moderation(commands.Cog):
         elif isinstance(getattr(error, "original", None), discord.Forbidden):
             msg = "Discord blocked that action. Check my role position and permissions."
         else:
-            print("moderation error:", repr(error))
+            logging.getLogger("modbot").error("moderation error", exc_info=error)
             msg = "Something went wrong. Check the bot's console."
         if interaction.response.is_done():
             await interaction.followup.send(msg, ephemeral=True)
