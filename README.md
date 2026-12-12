@@ -58,7 +58,7 @@ pytest
 Need a custom Discord bot, a moderation setup, or a FiveM script? I take commissions.
 
 - Email: hashesgenb65@gmail.com
-- Discord: your_real_username
+- Discord: hashes00
 - More of my work: [hashes-fivem-scripts](https://github.com/hashesgenb65-dev/hashes-fivem-scripts)
 
 ## License
