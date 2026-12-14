@@ -202,7 +202,7 @@ def test_ban_passes_delete_days():
     target = Member(3, 5)
     run(Moderation.ban.callback(w.cog, w.inter, target, "raid", 3))
     kind, kw = target.calls[0]
-    assert kind == "ban" and kw["delete_message_days"] == 3
+    assert kind == "ban" and kw["delete_message_seconds"] == 3 * 86400
 
 
 def test_owner_can_act_on_higher_role_if_bot_is_higher():
